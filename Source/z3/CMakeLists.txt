@@ -1,6 +1,6 @@
 cpp_library(
   TARGET lua_z3
-  TYPE SHARED
+  SHARED
   SOURCES
     PUBLIC
       z3/Lua.hpp
