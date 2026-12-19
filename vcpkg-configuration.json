@@ -10,7 +10,14 @@
         "lua53",
         "lua54",
         "lua55",
-        "luawrapper",
+        "luawrapper"
+      ]
+    },
+    {
+      "kind": "git",
+      "baseline": "80bf0ec2bac58f5b312d9c5f95d38acca02c1e28",
+      "repository": "https://github.com/alexames/vcpkg-registry",
+      "packages": [
         "targets"
       ]
     }

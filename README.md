@@ -31,6 +31,8 @@ And to your `vcpkg-configuration.json`:
 
 ### Building from Source
 
+Install Python 3 on the build host for the Targets 0.14 input checks.
+
 ```bash
 git clone https://github.com/alexames/lua-z3.git
 cd lua-z3
