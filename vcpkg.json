@@ -6,7 +6,7 @@
   "dependencies": [
     "fmt",
     "luawrapper",
-    "targets",
+    { "name": "targets", "version>=": "0.14.0" },
     "z3"
   ],
   "default-features": [],
