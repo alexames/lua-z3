@@ -15,7 +15,7 @@
     },
     {
       "kind": "git",
-      "baseline": "80bf0ec2bac58f5b312d9c5f95d38acca02c1e28",
+      "baseline": "a39fc22fdd8d342150ef6c08d0520c0b71f91408",
       "repository": "https://github.com/alexames/vcpkg-registry",
       "packages": [
         "targets"

@@ -31,7 +31,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Find and include Targets library (provides cpp_library, cpp_binary, etc.)
-find_package(Targets 0.14.0 CONFIG REQUIRED)
+find_package(Targets 0.15.0 CONFIG REQUIRED)
 include(Targets)
 
 # Find dependencies
