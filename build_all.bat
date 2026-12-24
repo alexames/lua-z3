@@ -43,8 +43,8 @@ for %%V in (%VERSIONS%) do (
     set "LV=!LV:~0,1!.!LV:~1,1!"
     if "%%V"=="jit" set "LV=luajit"
 
-    REM Configure
-    "%CMAKE%" -S "%SOURCE_DIR%" -B "!BUILD_DIR!" ^
+    REM Configure. The dot keeps the final backslash from escaping the quote.
+    "%CMAKE%" -S "%SOURCE_DIR%." -B "!BUILD_DIR!" ^
         -DLUA_VERSION=!LV! ^
         || (
             echo ERROR: CMake configure failed for Lua %%V
