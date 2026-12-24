@@ -1,6 +1,7 @@
 # lua-z3
 
-Lua 5.4 bindings for the [Z3 theorem prover](https://github.com/Z3Prover/z3).
+Lua bindings for the [Z3 theorem prover](https://github.com/Z3Prover/z3), for
+Lua 5.1 to 5.5 and LuaJIT.
 
 ## Installation
 
@@ -36,8 +37,29 @@ Install Python 3 on the build host for the Targets 0.15 input checks.
 ```bash
 git clone https://github.com/alexames/lua-z3.git
 cd lua-z3
-cmake -B Build
+cmake -B Build -DLUA_VERSION=5.4
 cmake --build Build --config Release
+```
+
+`LUA_VERSION` is `5.1`, `5.2`, `5.3`, `5.4`, `5.5` (the default) or `luajit`.
+Use a build directory of its own for each. On Windows, `build_all.bat` builds
+all of them into `dist`.
+
+#### Which Lua can load the module
+
+On Windows, the module and the program that loads it must use the same Lua DLL,
+such as `lua54.dll`. The build puts that DLL beside the module, and a matching
+interpreter in `vcpkg_installed/x64-windows-lua-module/tools`. An interpreter
+with Lua linked into its executable has a second copy of Lua: 5.1 and 5.2 then
+refuse to load the module, and other versions are not supported that way.
+
+### Running the tests
+
+The tests need [llx](https://github.com/alexames/llx). From the repository root,
+with `z3_native` on `package.cpath` and `rock/?.lua` on `package.path`:
+
+```bash
+lua run_tests.lua
 ```
 
 ## Quick Start
@@ -98,6 +120,7 @@ local s = ctx:string_const("s")    -- String variable
 local t = ctx:bool_val(true)       -- Boolean literal
 local n = ctx:int_val(42)          -- Integer literal
 local r = ctx:real_val(3, 4)       -- Rational 3/4
+local h = ctx:real_val(0.5)        -- Real from number
 local r2 = ctx:real_val("3.14")    -- Real from string
 local bv = ctx:bv_val(255, 8)      -- 8-bit value 255
 local s = ctx:string_val("hello")  -- String literal
@@ -148,10 +171,13 @@ local sum = x + y           -- Addition
 local diff = x - y          -- Subtraction
 local prod = x * y          -- Multiplication
 local quot = x / y          -- Division
-local rem = x % y           -- Modulo (use :mod() for z3 mod)
+local rem = x % y           -- Modulo
 local neg = -x              -- Negation
 local pow = x ^ y           -- Exponentiation
 ```
+
+One operand of a binary operation, here or below, may be a Lua number: `x + 1`,
+`2 * x` and `x:gt(0)`. For an integer or bitvector it has to be a whole number.
 
 #### Comparison Operations (return z3 expressions)
 
@@ -216,6 +242,7 @@ local model = solver:get_model()
 model:eval(expr)            -- Evaluate expression in the model
 model:eval(expr, true)      -- Evaluate with model completion
 model:get_value(expr)       -- Get Lua value (bool/integer/string)
+                            -- A string if a Lua integer cannot hold it
 model:num_consts()          -- Number of constants
 model:num_funcs()           -- Number of functions
 model:num_sorts()           -- Number of sorts
@@ -241,6 +268,11 @@ sort:name()                 -- Sort name
 tostring(sort)              -- String representation
 ```
 
+### Errors
+
+An error from Z3, such as an operand of the wrong sort, is raised as a Lua error
+that starts with `z3 error:`. Expressions of two contexts cannot be combined.
+
 ### Module Functions
 
 ```lua
@@ -260,6 +292,8 @@ z3.Product(a, b, ...)       -- Product of expressions
 
 ```lua
 local z3 = require("z3")
+
+local unpack = table.unpack or unpack
 
 local ctx = z3.Context()
 local solver = z3.Solver(ctx)
@@ -282,7 +316,7 @@ for i = 1, 9 do
     for j = 1, 9 do
         row[j] = cells[i][j]
     end
-    solver:add(z3.Distinct(table.unpack(row)))
+    solver:add(z3.Distinct(unpack(row)))
 end
 
 -- Column constraints
@@ -291,7 +325,7 @@ for j = 1, 9 do
     for i = 1, 9 do
         col[i] = cells[i][j]
     end
-    solver:add(z3.Distinct(table.unpack(col)))
+    solver:add(z3.Distinct(unpack(col)))
 end
 
 -- 3x3 box constraints
@@ -303,7 +337,7 @@ for box_i = 0, 2 do
                 table.insert(box, cells[box_i * 3 + i][box_j * 3 + j])
             end
         end
-        solver:add(z3.Distinct(table.unpack(box)))
+        solver:add(z3.Distinct(unpack(box)))
     end
 end
 
