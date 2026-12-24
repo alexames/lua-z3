@@ -18,7 +18,7 @@ cpp_library(
       "LuaZ3.cpp"
   DEPENDENCIES
     PUBLIC
-      lua${LUA_VERSION_NODOT}::lua${LUA_VERSION_NODOT}
+      ${LUA_PORT}::${LUA_PORT}
       luawrapper::luawrapper
       z3::libz3
 )
