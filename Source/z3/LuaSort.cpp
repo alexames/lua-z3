@@ -1,5 +1,7 @@
 #include "z3/LuaSort.hpp"
 
+#include "z3/Binding.hpp"
+
 static z3::sort* checkSort(lua_State* L, int index) {
   return luaW_check<z3::sort>(L, index);
 }
@@ -73,37 +75,33 @@ static int Sort_tostring(lua_State* L) {
   return 1;
 }
 
-static void Sort_deallocator(lua_State* L, z3::sort* sort) {
-  delete sort;
-}
-
 static luaL_Reg sortTable[] = {
     {NULL, NULL}
 };
 
 static luaL_Reg sortMetatable[] = {
-    {"is_bool", Sort_is_bool},
-    {"is_int", Sort_is_int},
-    {"is_real", Sort_is_real},
-    {"is_arith", Sort_is_arith},
-    {"is_bv", Sort_is_bv},
-    {"is_array", Sort_is_array},
-    {"is_datatype", Sort_is_datatype},
-    {"is_finite_domain", Sort_is_finite_domain},
-    {"bv_size", Sort_bv_size},
-    {"name", Sort_name},
-    {"__tostring", Sort_tostring},
+    {"is_bool", luaz3::guarded<Sort_is_bool>},
+    {"is_int", luaz3::guarded<Sort_is_int>},
+    {"is_real", luaz3::guarded<Sort_is_real>},
+    {"is_arith", luaz3::guarded<Sort_is_arith>},
+    {"is_bv", luaz3::guarded<Sort_is_bv>},
+    {"is_array", luaz3::guarded<Sort_is_array>},
+    {"is_datatype", luaz3::guarded<Sort_is_datatype>},
+    {"is_finite_domain", luaz3::guarded<Sort_is_finite_domain>},
+    {"bv_size", luaz3::guarded<Sort_bv_size>},
+    {"name", luaz3::guarded<Sort_name>},
+    {"__tostring", luaz3::guarded<Sort_tostring>},
     {NULL, NULL}
 };
 
 int luaopen_z3_sort(lua_State* L) {
-  LUAZ3_REGISTER_TYPE<z3::sort>(
+  luaW_setfuncs<z3::sort>(
       L,
       "z3.sort",
       sortTable,
       sortMetatable,
       nullptr,
-      Sort_deallocator
+      luaz3::deallocate<z3::sort>
   );
   return 1;
 }

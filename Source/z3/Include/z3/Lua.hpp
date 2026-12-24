@@ -10,37 +10,14 @@ extern "C" {
 #include "lualib.h"
 }
 
-// Compatibility shims for older Lua versions
-#if LUA_VERSION_NUM < 502
-// luaL_setfuncs was introduced in Lua 5.2.
-inline void luaL_setfuncs(lua_State* L, const luaL_Reg* l, int nup) {
-  for (; l->name != NULL; l++) {
-    for (int i = 0; i < nup; i++)
-      lua_pushvalue(L, -nup);
-    lua_pushcclosure(L, l->func, nup);
-    lua_setfield(L, -(nup + 2), l->name);
-  }
-  lua_pop(L, nup);
-}
-#endif
-
-#if LUA_VERSION_NUM < 503
-// lua_isinteger was introduced in Lua 5.3. In older versions, all numbers are
-// floats, so we fall back to checking if the value is a number.
-#define lua_isinteger(L, idx) (lua_type(L, idx) == LUA_TNUMBER)
-#endif
-
-// In Lua 5.3+, modules return a table from luaopen_* and globals are
-// discouraged (some hosts lock the global table).  luaW_setfuncs registers
-// the type's metatable and leaves the type table on the stack without
-// writing a global.  luaW_register does the same but also calls
-// lua_setglobal, which is the expected pattern for Lua 5.1/5.2.
-#if LUA_VERSION_NUM >= 503
-#define LUAZ3_REGISTER_TYPE luaW_setfuncs
-#else
-#define LUAZ3_REGISTER_TYPE luaW_register
-#endif
-
+// z3++.h asserts that operands have the right sorts, which would end the
+// program. Without its assertions, Z3 reports an error, or an operator returns
+// a null expression, which luaz3::checked reports.
+#pragma push_macro("NDEBUG")
+#undef NDEBUG
+#define NDEBUG
 #include <z3++.h>
+#pragma pop_macro("NDEBUG")
+#include <cassert>
 
 #endif  // LUA_Z3_LUA_HPP_

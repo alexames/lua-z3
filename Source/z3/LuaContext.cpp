@@ -1,5 +1,7 @@
 #include "z3/LuaContext.hpp"
 
+#include "z3/Binding.hpp"
+
 // Helper to get a context pointer from the Lua stack
 static z3::context* checkContext(lua_State* L, int index) {
   return luaW_check<z3::context>(L, index);
@@ -10,80 +12,60 @@ static z3::context* checkContext(lua_State* L, int index) {
 static int Context_bool_const(lua_State* L) {
   auto* ctx = checkContext(L, 1);
   const char* name = luaL_checkstring(L, 2);
-  auto* expr = new z3::expr(ctx->bool_const(name));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  return luaz3::push<z3::expr>(L, ctx->bool_const(name));
 }
 
 static int Context_int_const(lua_State* L) {
   auto* ctx = checkContext(L, 1);
   const char* name = luaL_checkstring(L, 2);
-  auto* expr = new z3::expr(ctx->int_const(name));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  return luaz3::push<z3::expr>(L, ctx->int_const(name));
 }
 
 static int Context_real_const(lua_State* L) {
   auto* ctx = checkContext(L, 1);
   const char* name = luaL_checkstring(L, 2);
-  auto* expr = new z3::expr(ctx->real_const(name));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  return luaz3::push<z3::expr>(L, ctx->real_const(name));
 }
 
 static int Context_bv_const(lua_State* L) {
   auto* ctx = checkContext(L, 1);
   const char* name = luaL_checkstring(L, 2);
-  unsigned sz = static_cast<unsigned>(luaL_checkinteger(L, 3));
-  auto* expr = new z3::expr(ctx->bv_const(name, sz));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  unsigned sz = luaz3::checkUnsigned(L, 3);
+  return luaz3::push<z3::expr>(L, ctx->bv_const(name, sz));
 }
 
 static int Context_string_const(lua_State* L) {
   auto* ctx = checkContext(L, 1);
   const char* name = luaL_checkstring(L, 2);
-  auto* expr = new z3::expr(ctx->string_const(name));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  return luaz3::push<z3::expr>(L, ctx->string_const(name));
 }
 
 // Sort creation methods
 
 static int Context_bool_sort(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  auto* sort = new z3::sort(ctx->bool_sort());
-  luaW_push<z3::sort>(L, sort);
-  return 1;
+  return luaz3::push<z3::sort>(L, ctx->bool_sort());
 }
 
 static int Context_int_sort(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  auto* sort = new z3::sort(ctx->int_sort());
-  luaW_push<z3::sort>(L, sort);
-  return 1;
+  return luaz3::push<z3::sort>(L, ctx->int_sort());
 }
 
 static int Context_real_sort(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  auto* sort = new z3::sort(ctx->real_sort());
-  luaW_push<z3::sort>(L, sort);
-  return 1;
+  return luaz3::push<z3::sort>(L, ctx->real_sort());
 }
 
 static int Context_bv_sort(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  unsigned sz = static_cast<unsigned>(luaL_checkinteger(L, 2));
-  auto* sort = new z3::sort(ctx->bv_sort(sz));
-  luaW_push<z3::sort>(L, sort);
-  return 1;
+  unsigned sz = luaz3::checkUnsigned(L, 2);
+  return luaz3::push<z3::sort>(L, ctx->bv_sort(sz));
 }
 
 static int Context_string_sort(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  auto* sort = new z3::sort(ctx->string_sort());
-  luaW_push<z3::sort>(L, sort);
-  return 1;
+  return luaz3::push<z3::sort>(L, ctx->string_sort());
 }
 
 // Literal value creation
@@ -91,59 +73,37 @@ static int Context_string_sort(lua_State* L) {
 static int Context_bool_val(lua_State* L) {
   auto* ctx = checkContext(L, 1);
   bool val = lua_toboolean(L, 2);
-  auto* expr = new z3::expr(ctx->bool_val(val));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  return luaz3::push<z3::expr>(L, ctx->bool_val(val));
 }
 
 static int Context_int_val(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  lua_Integer val = luaL_checkinteger(L, 2);
-  auto* expr = new z3::expr(ctx->int_val(static_cast<int64_t>(val)));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  int64_t val = luaz3::checkInteger(L, 2);
+  return luaz3::push<z3::expr>(L, ctx->int_val(val));
 }
 
 static int Context_real_val(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  if (lua_isinteger(L, 2)) {
-    lua_Integer num = luaL_checkinteger(L, 2);
-    lua_Integer den = luaL_optinteger(L, 3, 1);
-    auto* expr = new z3::expr(ctx->real_val(static_cast<int>(num), static_cast<int>(den)));
-    luaW_push<z3::expr>(L, expr);
-  } else {
-    const char* val = luaL_checkstring(L, 2);
-    auto* expr = new z3::expr(ctx->real_val(val));
-    luaW_push<z3::expr>(L, expr);
-  }
-  return 1;
+  return luaz3::push<z3::expr>(L, luaz3::checkReal(L, 2, *ctx));
 }
 
 static int Context_bv_val(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  lua_Integer val = luaL_checkinteger(L, 2);
-  unsigned sz = static_cast<unsigned>(luaL_checkinteger(L, 3));
-  auto* expr = new z3::expr(ctx->bv_val(static_cast<int64_t>(val), sz));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  int64_t val = luaz3::checkInteger(L, 2);
+  unsigned sz = luaz3::checkUnsigned(L, 3);
+  return luaz3::push<z3::expr>(L, ctx->bv_val(val, sz));
 }
 
 static int Context_string_val(lua_State* L) {
   auto* ctx = checkContext(L, 1);
-  const char* val = luaL_checkstring(L, 2);
-  auto* expr = new z3::expr(ctx->string_val(val));
-  luaW_push<z3::expr>(L, expr);
-  return 1;
+  size_t length = 0;
+  const char* val = luaL_checklstring(L, 2, &length);
+  return luaz3::push<z3::expr>(
+      L, ctx->string_val(val, static_cast<unsigned>(length)));
 }
 
-// Allocator for creating new context objects
-static z3::context* Context_allocator(lua_State* L) {
-  return new z3::context();
-}
-
-// Deallocator
-static void Context_deallocator(lua_State* L, z3::context* ctx) {
-  delete ctx;
+static void Context_deallocator(lua_State*, z3::context* ctx) {
+  luaz3::release(*ctx);
 }
 
 static int Context_tostring(lua_State* L) {
@@ -159,35 +119,35 @@ static luaL_Reg contextTable[] = {
 // Table of instance methods (called on context objects)
 static luaL_Reg contextMetatable[] = {
     // Variable creation
-    {"bool_const", Context_bool_const},
-    {"int_const", Context_int_const},
-    {"real_const", Context_real_const},
-    {"bv_const", Context_bv_const},
-    {"string_const", Context_string_const},
+    {"bool_const", luaz3::guarded<Context_bool_const>},
+    {"int_const", luaz3::guarded<Context_int_const>},
+    {"real_const", luaz3::guarded<Context_real_const>},
+    {"bv_const", luaz3::guarded<Context_bv_const>},
+    {"string_const", luaz3::guarded<Context_string_const>},
     // Sort creation
-    {"bool_sort", Context_bool_sort},
-    {"int_sort", Context_int_sort},
-    {"real_sort", Context_real_sort},
-    {"bv_sort", Context_bv_sort},
-    {"string_sort", Context_string_sort},
+    {"bool_sort", luaz3::guarded<Context_bool_sort>},
+    {"int_sort", luaz3::guarded<Context_int_sort>},
+    {"real_sort", luaz3::guarded<Context_real_sort>},
+    {"bv_sort", luaz3::guarded<Context_bv_sort>},
+    {"string_sort", luaz3::guarded<Context_string_sort>},
     // Literal values
-    {"bool_val", Context_bool_val},
-    {"int_val", Context_int_val},
-    {"real_val", Context_real_val},
-    {"bv_val", Context_bv_val},
-    {"string_val", Context_string_val},
+    {"bool_val", luaz3::guarded<Context_bool_val>},
+    {"int_val", luaz3::guarded<Context_int_val>},
+    {"real_val", luaz3::guarded<Context_real_val>},
+    {"bv_val", luaz3::guarded<Context_bv_val>},
+    {"string_val", luaz3::guarded<Context_string_val>},
     // Metamethods
-    {"__tostring", Context_tostring},
+    {"__tostring", luaz3::guarded<Context_tostring>},
     {NULL, NULL}
 };
 
 int luaopen_z3_context(lua_State* L) {
-  LUAZ3_REGISTER_TYPE<z3::context>(
+  luaW_setfuncs<z3::context>(
       L,
       "z3.context",
       contextTable,
       contextMetatable,
-      Context_allocator,
+      nullptr,
       Context_deallocator
   );
   return 1;

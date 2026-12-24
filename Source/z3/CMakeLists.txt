@@ -3,6 +3,7 @@ cpp_library(
   SHARED
   SOURCES
     PUBLIC
+      z3/Binding.hpp
       z3/Lua.hpp
       z3/LuaContext.hpp
       z3/LuaSolver.hpp
@@ -10,6 +11,7 @@ cpp_library(
       z3/LuaSort.hpp
       z3/LuaModel.hpp
     PRIVATE
+      "Binding.cpp"
       "LuaContext.cpp"
       "LuaSolver.cpp"
       "LuaExpr.cpp"
