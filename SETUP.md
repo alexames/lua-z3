@@ -34,12 +34,14 @@ cd C:\Users\Alexa\Programming\vcpkg-registry
 # Get the latest commit hash from lua-z3
 $COMMIT_HASH = git -C "C:\Users\Alexa\Programming\lua-z3" rev-parse HEAD
 
+# vcpkger.py reads GITHUB_TOKEN; never write a token in a file
+$env:GITHUB_TOKEN = gh auth token
+
 python vcpkger.py create lua-z3 `
   --github-repo 'alexames/lua-z3' `
   --commit-hash $COMMIT_HASH `
   --version '0.1.0' `
   --port-version 0 `
-  --github-token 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 `
   --branch main `
   --description 'Lua 5.4 bindings for the Z3 theorem prover'
 ```
@@ -86,11 +88,11 @@ When you make changes to lua-z3:
 ```bash
 cd C:\Users\Alexa\Programming\vcpkg-registry
 
+$env:GITHUB_TOKEN = gh auth token
 python vcpkger.py update lua-z3 `
   --github-repo 'alexames/lua-z3' `
   --commit-hash <new-commit-hash> `
   --version '<new-version>' `
   --port-version 0 `
-  --github-token <token> `
   --branch main
 ```

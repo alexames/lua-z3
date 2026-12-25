@@ -202,15 +202,15 @@ Before pushing a branch:
 
 ## vcpkg Registry
 
-This library is published to `https://github.com/alexames/vcpkg-registry`. To update the port:
+This library is published to `https://github.com/alexames/vcpkg-registry`. To update the port,
+with a GitHub token in the environment variable `GITHUB_TOKEN`:
 
 ```bash
 python vcpkger.py update lua-z3 \
   --github-repo 'alexames/lua-z3' \
   --commit-hash <commit> \
   --version '<version>' \
-  --port-version 0 \
-  --github-token <token>
+  --port-version 0
 ```
 
 ---
