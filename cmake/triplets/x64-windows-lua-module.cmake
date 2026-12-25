@@ -5,7 +5,9 @@
 # refuses to load it ("multiple Lua VMs detected"), and Lua 5.1 crashes when it
 # frees a table that the other copy made.
 set(VCPKG_TARGET_ARCHITECTURE x64)
-set(VCPKG_CRT_LINKAGE dynamic)
+# No Visual C++ runtime to install. Nothing of the C library, such as a FILE,
+# passes between the module and Lua.
+set(VCPKG_CRT_LINKAGE static)
 set(VCPKG_LIBRARY_LINKAGE static)
 if(PORT MATCHES "^lua(5[0-9]|jit)$")
   set(VCPKG_LIBRARY_LINKAGE dynamic)
