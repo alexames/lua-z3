@@ -24,11 +24,17 @@ And to your `vcpkg-configuration.json`:
       "kind": "git",
       "baseline": "<baseline>",
       "repository": "https://github.com/alexames/vcpkg-registry",
-      "packages": ["lua-z3"]
+      "packages": ["lua-z3", "lua55", "luawrapper", "targets"]
     }
   ]
 }
 ```
+
+`<baseline>` is a commit of the registry, such as its latest. It must be
+`d6120859caf63e2da7ad7e095811e7fbf5ec3db3` or later. The other packages are
+dependencies of lua-z3 that come from the same registry.
+
+The vcpkg port is built for Lua 5.5. For another version, build from source.
 
 ### Building from Source
 
