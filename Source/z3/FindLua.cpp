@@ -81,7 +81,7 @@ bool worksWithOwnLua() {
   });
   // The type that Lua throws when it is compiled as C++.
   return known && !anySection([](std::string_view text) {
-    return text.find("lua_longjmp@@") != text.npos;
+    return text.find("lua_longjmp") != text.npos;
   });
 }
 

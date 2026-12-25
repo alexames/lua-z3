@@ -8,6 +8,8 @@ set(VCPKG_TARGET_ARCHITECTURE x64)
 # No Visual C++ runtime to install. Nothing of the C library, such as a FILE,
 # passes between the module and Lua.
 set(VCPKG_CRT_LINKAGE static)
+# Rocks are release builds, and Z3 takes long to build.
+set(VCPKG_BUILD_TYPE release)
 set(VCPKG_LIBRARY_LINKAGE static)
 if(PORT MATCHES "^lua(5[0-9]|jit)$")
   set(VCPKG_LIBRARY_LINKAGE dynamic)
