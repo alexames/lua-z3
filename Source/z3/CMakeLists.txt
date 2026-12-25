@@ -4,6 +4,7 @@ cpp_library(
   SOURCES
     PUBLIC
       z3/Binding.hpp
+      z3/FindLua.hpp
       z3/Lua.hpp
       z3/LuaContext.hpp
       z3/LuaSolver.hpp

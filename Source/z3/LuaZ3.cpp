@@ -1,4 +1,5 @@
 #include "z3/Binding.hpp"
+#include "z3/FindLua.hpp"
 #include "z3/Lua.hpp"
 #include "z3/LuaContext.hpp"
 #include "z3/LuaSolver.hpp"
@@ -145,6 +146,8 @@ static bool usesAnotherLua(lua_State* L) {
 extern "C" {
 
 LUA_Z3_EXPORT int luaopen_z3_native(lua_State* L) {
+  // rock/z3.lua raises an error before this. Raising one takes a Lua.
+  if (!luaz3::hasLua()) return 0;
 #if LUA_VERSION_NUM == 501
   if (usesAnotherLua(L)) {
     return luaL_error(L, "z3_native uses another copy of Lua than this program:"

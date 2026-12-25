@@ -18,9 +18,9 @@ module, which needs CMake, a C++20 compiler, and Z3 with its headers, such as
 Debian's `libz3-dev`.
 
 On Windows, the module uses the Lua DLL of the program that loads it, such as
-`lua54.dll`. For a program with Lua built in, the rock has a DLL of its own for
-Lua 5.3 to 5.5; Lua 5.1 and 5.2 cannot work that way, and `require("z3")` says
-so.
+`lua54.dll`. A program with Lua built in has none. The rock has a DLL that works
+with some of those: Lua 5.3.4 to 5.3.6, 5.4.5 to 5.4.8 and 5.5.0, compiled as C.
+In others, `require("z3")` raises an error.
 
 ### For C++ programs that embed Lua, with vcpkg
 
