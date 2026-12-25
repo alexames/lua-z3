@@ -31,7 +31,7 @@ set(VCPKG_TARGET_TRIPLET "x64-windows-lua-module" CACHE STRING "")
 include(vcpkg_bootstrap)
 
 project(lua-z3
-  VERSION 0.1.2
+  VERSION 0.1.3
   DESCRIPTION "Lua bindings for the Z3 theorem prover"
   LANGUAGES CXX
 )

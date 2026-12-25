@@ -5,17 +5,42 @@ Lua 5.1 to 5.5 and LuaJIT.
 
 ## Installation
 
-### Via vcpkg
+lua-z3 supports Lua 5.1 to 5.5 and LuaJIT.
 
-Add to your `vcpkg.json`:
+### For Lua programs, with LuaRocks
+
+```bash
+luarocks install --server=https://alexames.github.io/luarocks-repository lua-z3
+```
+
+On 64-bit Windows this installs a module with Z3 in it. Elsewhere it builds the
+module, which needs CMake, a C++20 compiler, and Z3 with its headers, such as
+Debian's `libz3-dev`.
+
+On Windows, the module uses the Lua DLL of the program that loads it, such as
+`lua54.dll`. For a program with Lua built in, the rock has a DLL of its own for
+Lua 5.3 to 5.5; Lua 5.1 and 5.2 cannot work that way, and `require("z3")` says
+so.
+
+### For C++ programs that embed Lua, with vcpkg
+
+In `vcpkg.json`, name your version of Lua: `lua51`, `lua52`, `lua53`, `lua54`,
+`lua55` or `luajit`.
 
 ```json
 {
-  "dependencies": ["lua-z3"]
+  "dependencies": [
+    {
+      "name": "lua-z3",
+      "default-features": false,
+      "features": ["lua54"]
+    }
+  ]
 }
 ```
 
-And to your `vcpkg-configuration.json`:
+In `vcpkg-configuration.json`, where `<baseline>` is the latest commit of the
+registry:
 
 ```json
 {
@@ -24,21 +49,37 @@ And to your `vcpkg-configuration.json`:
       "kind": "git",
       "baseline": "<baseline>",
       "repository": "https://github.com/alexames/vcpkg-registry",
-      "packages": ["lua-z3", "lua55", "luawrapper", "targets"]
+      "packages": ["lua-z3", "luawrapper", "lua51", "lua52", "lua53", "lua54", "lua55"]
     }
   ]
 }
 ```
 
-`<baseline>` is a commit of the registry, such as its latest. It must be
-`d6120859caf63e2da7ad7e095811e7fbf5ec3db3` or later. The other packages are
-dependencies of lua-z3 that come from the same registry.
+In `CMakeLists.txt`:
 
-The vcpkg port is built for Lua 5.5. For another version, build from source.
+```cmake
+find_package(lua-z3 CONFIG REQUIRED)
+target_link_libraries(main PRIVATE lua-z3::lua-z3)
+```
 
-### Building from Source
+Then register the module, and scripts can call `require("z3")`:
 
-Install Python 3 on the build host for the Targets 0.15 input checks.
+```cpp
+#include <lua_z3.h>
+
+lua_getglobal(L, "package");
+lua_getfield(L, -1, "preload");
+lua_pushcfunction(L, luaopen_z3);
+lua_setfield(L, -2, "z3");
+lua_pop(L, 2);
+```
+
+[tests/packages/embed](tests/packages/embed) is a complete example.
+
+### Building for development
+
+This gets Z3 and Lua by itself, on Windows. It needs Visual Studio 2022, and
+Python 3 for the input checks of Targets.
 
 ```bash
 git clone https://github.com/alexames/lua-z3.git
@@ -48,16 +89,9 @@ cmake --build Build --config Release
 ```
 
 `LUA_VERSION` is `5.1`, `5.2`, `5.3`, `5.4`, `5.5` (the default) or `luajit`.
-Use a build directory of its own for each. On Windows, `build_all.bat` builds
-all of them into `dist`.
-
-#### Which Lua can load the module
-
-On Windows, the module and the program that loads it must use the same Lua DLL,
-such as `lua54.dll`. The build puts that DLL beside the module, and a matching
-interpreter in `vcpkg_installed/x64-windows-lua-module/tools`. An interpreter
-with Lua linked into its executable has a second copy of Lua: 5.1 and 5.2 then
-refuse to load the module, and other versions are not supported that way.
+Use a build directory of its own for each. `build_all.bat` builds all of them
+into `dist`, and `pack_rocks.py` makes the binary rocks from that. A matching
+interpreter is in `vcpkg_installed/x64-windows-lua-module/tools`.
 
 ### Running the tests
 

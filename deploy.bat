@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 REM Deploy binary rocks and rockspecs to the luarocks repository.
 REM
 REM Prerequisites:
-REM   - Run build_all.bat then pack_all.bat first
+REM   - Run build_all.bat then pack_rocks.py first
 REM   - luarocks-admin must be on PATH
 REM
 REM Usage:
@@ -19,7 +19,7 @@ set "REPO_DIR=C:\Users\Alexa\Programming\luarocks-repository"
 if not "%~1"=="" set "REPO_DIR=%~1"
 
 if not exist "%ROCKS_DIR%" (
-    echo ERROR: rocks\ directory not found. Run pack_all.bat first.
+    echo ERROR: rocks\ directory not found. Run pack_rocks.py first.
     exit /b 1
 )
 
@@ -45,7 +45,7 @@ for %%F in ("%ROCKS_DIR%\lua-z3-*.rockspec") do (
 )
 
 if %COUNT%==0 (
-    echo ERROR: No .rock files found in rocks\. Run pack_all.bat first.
+    echo ERROR: No .rock files found in rocks\. Run pack_rocks.py first.
     exit /b 1
 )
 

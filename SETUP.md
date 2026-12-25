@@ -1,98 +1,21 @@
-# Setup Guide
+# Releasing lua-z3
 
-This guide explains how to publish lua-z3 to GitHub and the vcpkg registry.
+1. In a pull request, set the new version in `CMakeLists.txt`,
+   `packaging/CMakeLists.txt` and `vcpkg.json`.
+2. On Windows, run `build_all.bat`, then `python pack_rocks.py`. Test the rocks
+   in `rocks`.
+3. Merge, and push a tag, such as `v0.1.3`. The workflows add the source
+   rockspec to
+   [luarocks-repository](https://github.com/alexames/luarocks-repository), and
+   update the port in
+   [vcpkg-registry](https://github.com/alexames/vcpkg-registry), which tests it
+   first. That takes about 20 minutes, since it builds Z3.
+4. Add the binary rocks of that version to `luarocks-repository`: `deploy.bat`
+   copies them and updates the manifests, which needs LuaRocks 3.13 or later to
+   include Lua 5.5. Commit and push there.
 
-## 1. Create GitHub Repository
+The port lives in `vcpkg-registry` only. A change to its dependencies or build
+is a pull request there.
 
-First, create a new GitHub repository:
-
-```bash
-# Using GitHub CLI (if installed)
-gh repo create alexames/lua-z3 --public --description "Lua 5.4 bindings for the Z3 theorem prover" --source=. --push
-
-# Or manually:
-# 1. Create repo at https://github.com/new
-# 2. Add remote and push:
-git remote add origin git@github.com:alexames/lua-z3.git
-git push -u origin main
-```
-
-## 2. Create a Release Tag
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-## 3. Add to vcpkg Registry
-
-Navigate to your vcpkg registry and use vcpkger.py:
-
-```bash
-cd C:\Users\Alexa\Programming\vcpkg-registry
-
-# Get the latest commit hash from lua-z3
-$COMMIT_HASH = git -C "C:\Users\Alexa\Programming\lua-z3" rev-parse HEAD
-
-# vcpkger.py reads GITHUB_TOKEN; never write a token in a file
-$env:GITHUB_TOKEN = gh auth token
-
-python vcpkger.py create lua-z3 `
-  --github-repo 'alexames/lua-z3' `
-  --commit-hash $COMMIT_HASH `
-  --version '0.1.0' `
-  --port-version 0 `
-  --branch main `
-  --description 'Lua 5.4 bindings for the Z3 theorem prover'
-```
-
-## 4. Push Registry Changes
-
-```bash
-cd C:\Users\Alexa\Programming\vcpkg-registry
-git push origin master
-```
-
-## 5. Using in Other Projects
-
-Add to your project's `vcpkg.json`:
-
-```json
-{
-  "dependencies": ["lua-z3"]
-}
-```
-
-Add to your project's `vcpkg-configuration.json`:
-
-```json
-{
-  "registries": [
-    {
-      "kind": "git",
-      "baseline": "<get from vcpkger.py output>",
-      "repository": "https://github.com/alexames/vcpkg-registry",
-      "packages": ["lua-z3", "luawrapper", "targets"]
-    }
-  ]
-}
-```
-
-## Updating the Port
-
-When you make changes to lua-z3:
-
-1. Push changes to GitHub
-2. Update the port:
-
-```bash
-cd C:\Users\Alexa\Programming\vcpkg-registry
-
-$env:GITHUB_TOKEN = gh auth token
-python vcpkger.py update lua-z3 `
-  --github-repo 'alexames/lua-z3' `
-  --commit-hash <new-commit-hash> `
-  --version '<new-version>' `
-  --port-version 0 `
-  --branch main
-```
+Never write a token in a file. The workflows use the secrets `REPO_ACCESS_TOKEN`
+and `VCPKG_REGISTRY_TOKEN`, and `vcpkger.py` reads `GITHUB_TOKEN`.
