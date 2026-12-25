@@ -11,5 +11,6 @@ jobs:
     uses: alexames/luarocks-repository/.github/workflows/publish.yml@main
     with:
       package-name: lua-z3
+      dev-server: true
     secrets:
       REPO_ACCESS_TOKEN: ${{ secrets.REPO_ACCESS_TOKEN }}
