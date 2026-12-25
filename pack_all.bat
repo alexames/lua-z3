@@ -17,7 +17,7 @@ set "SOURCE_DIR=%~dp0"
 set "DIST_DIR=%SOURCE_DIR%dist"
 set "ROCKS_DIR=%SOURCE_DIR%rocks"
 set "ROCK_TEMPLATE_DIR=%SOURCE_DIR%rock"
-set "ROCK_VERSION=0.1.1"
+set "ROCK_VERSION=0.1.2"
 set "ARCH=win32-x86_64"
 
 REM If specific versions are given as arguments, use those. Otherwise pack all.
