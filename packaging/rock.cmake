@@ -17,7 +17,10 @@ endif()
 
 add_library(z3_native MODULE ${sources})
 lua_z3_configure(z3_native)
-set_target_properties(z3_native PROPERTIES PREFIX "")
+set_target_properties(z3_native PROPERTIES
+  PREFIX ""
+  INSTALL_RPATH_USE_LINK_PATH ON  # Finds a Z3 that is in a place of its own.
+)
 target_include_directories(z3_native PRIVATE
   "${LUAWRAPPER_INCLUDE_DIR}" "${LUA_INCDIR}")
 target_include_directories(z3_native SYSTEM PRIVATE "${Z3_INCDIR}")
