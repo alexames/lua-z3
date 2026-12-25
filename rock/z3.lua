@@ -54,6 +54,13 @@ if dirsep == "\\" and package.loadlib then
     -- Fails when libz3 is statically linked into z3_native, which needs
     -- nothing preloaded.
     package.loadlib(dir .. "/libz3.dll", link_symbol)
+    -- Source/z3/FindLua.cpp; a module built in another way may lack it.
+    local find_lua = package.loadlib(native_path, "luaz3_find_lua")
+    if find_lua and not find_lua(true) then
+      error("z3 needs a program that uses lua" .. _VERSION:gsub("%D", "")
+        .. ".dll. This one has " .. _VERSION .. " built in, in a release that "
+        .. "z3 does not work with", 0)
+    end
   end
 end
 

@@ -26,6 +26,10 @@ lua-z3 is a binding of the Z3 theorem prover for Lua 5.1 to 5.5 and LuaJIT, writ
 | `Source/z3/LuaModel.cpp` | z3::model bindings (solutions) |
 | `Source/z3/Binding.cpp` | Shared helpers: ownership, errors and argument checks |
 | `cmake/` | CMake helper modules, and the vcpkg triplet |
+| `packaging/` | The build that LuaRocks and the vcpkg port use |
+| `include/lua_z3.h` | The header for C++ programs that embed Lua |
+| `rock/z3.lua` | What `require("z3")` loads from the rock |
+| `tests/packages/` | Tests of the installed packages |
 
 ### CMake Build System
 
@@ -183,7 +187,7 @@ LuaJIT's own errors.
 - Before Lua 5.3 every number is a double, and `luaL_checkinteger` drops a
   fraction. Use `luaz3::checkInteger` and `luaz3::checkUnsigned`.
 - The module and the program must share one Lua DLL; see
-  `cmake/triplets/x64-windows-lua-module.cmake`.
+  `cmake/triplets/x64-windows-lua-module.cmake` and `Source/z3/FindLua.cpp`.
 
 ---
 
@@ -200,18 +204,9 @@ Before pushing a branch:
 
 ---
 
-## vcpkg Registry
+## Releasing
 
-This library is published to `https://github.com/alexames/vcpkg-registry`. To update the port,
-with a GitHub token in the environment variable `GITHUB_TOKEN`:
-
-```bash
-python vcpkger.py update lua-z3 \
-  --github-repo 'alexames/lua-z3' \
-  --commit-hash <commit> \
-  --version '<version>' \
-  --port-version 0
-```
+See `SETUP.md`.
 
 ---
 

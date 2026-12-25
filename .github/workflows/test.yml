@@ -1,0 +1,53 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  # Installs the rock on a stock Lua, as a user would.
+  rock:
+    name: rock (${{ matrix.lua }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lua: [ 5.1.5, 5.2.4, 5.3.6, 5.4.8, 5.5.0, luajit ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Z3
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --quiet --yes libz3-dev
+
+      - name: Install the rock and run the tests
+        run: bash tests/packages/test_rock.sh "${{ matrix.lua }}"
+
+  # Embeds the library in a C++ program.
+  library:
+    name: library (${{ matrix.port }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { port: lua51, package: liblua5.1-0-dev }
+          - { port: lua52, package: liblua5.2-dev }
+          - { port: lua53, package: liblua5.3-dev }
+          - { port: lua54, package: liblua5.4-dev }
+          - { port: luajit, package: libluajit-5.1-dev }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Lua and Z3
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --quiet --yes libz3-dev ${{ matrix.package }}
+
+      - name: Build a program with the library
+        run: bash tests/packages/test_library.sh ${{ matrix.port }}

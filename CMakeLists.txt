@@ -31,7 +31,7 @@ set(VCPKG_TARGET_TRIPLET "x64-windows-lua-module" CACHE STRING "")
 include(vcpkg_bootstrap)
 
 project(lua-z3
-  VERSION 0.1.2
+  VERSION 0.1.3
   DESCRIPTION "Lua bindings for the Z3 theorem prover"
   LANGUAGES CXX
 )
@@ -47,6 +47,9 @@ if(MSVC)
   string(REPLACE "/EHsc" "/EHs" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 endif()
 
+# A binary rock must not need the Visual C++ runtime to be installed.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # Find and include Targets library (provides cpp_library, cpp_binary, etc.)
 find_package(Targets 0.15.0 CONFIG REQUIRED)
 include(Targets)
@@ -55,7 +58,7 @@ include(Targets)
 if(LUA_VERSION STREQUAL "luajit")
   # The luajit port has no CMake package.
   find_path(LUAJIT_INCLUDE_DIR luajit.h PATH_SUFFIXES luajit REQUIRED)
-  find_library(LUAJIT_LIBRARY NAMES lua51 luajit-5.1 REQUIRED)
+  find_library(LUAJIT_LIBRARY NAMES luajit-5.1 lua51 REQUIRED)
   add_library(luajit::luajit UNKNOWN IMPORTED)
   set_target_properties(luajit::luajit PROPERTIES
     IMPORTED_LOCATION "${LUAJIT_LIBRARY}"
