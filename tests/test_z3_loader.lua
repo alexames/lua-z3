@@ -91,16 +91,18 @@ tests["without package.searchpath, finds z3_native and loads libz3 by an "
     .. "exported symbol"] = function()
   local result = load_wrapper(WINDOWS_CONFIG, found_cpath, nil)
   assert(result == native_stub, "z3.lua must return z3_native's module")
-  assert(#loads == 1, "expected one loadlib call, got " .. #loads)
+  assert(#loads == 2, "expected two loadlib calls, got " .. #loads)
   assert(loads[1].path == temp_dir .. "/libz3.dll", loads[1].path)
   assert(loads[1].symbol == "Z3_get_full_version", loads[1].symbol)
+  assert(loads[2].path == native_file, loads[2].path)
+  assert(loads[2].symbol == "luaz3_find_lua", loads[2].symbol)
 end
 
 if saved.searchpath then
   tests["with package.searchpath, loads libz3 with \"*\""] = function()
     local result = load_wrapper(WINDOWS_CONFIG, found_cpath, saved.searchpath)
     assert(result == native_stub, "z3.lua must return z3_native's module")
-    assert(#loads == 1, "expected one loadlib call, got " .. #loads)
+    assert(#loads == 2, "expected two loadlib calls, got " .. #loads)
     assert(loads[1].path == temp_dir .. "/libz3.dll", loads[1].path)
     assert(loads[1].symbol == "*", loads[1].symbol)
   end
@@ -123,6 +125,35 @@ tests["off Windows, loads nothing"] = function()
   local result = load_wrapper(POSIX_CONFIG, found_cpath, saved.searchpath)
   assert(result == native_stub, "z3.lua must return z3_native's module")
   assert(#loads == 0, "expected no loadlib call, got " .. #loads)
+end
+
+-- Runs rock/z3.lua with a z3_native that finds a Lua to use, or does not.
+local function load_with_find_lua(found)
+  package.config = WINDOWS_CONFIG
+  package.cpath = found_cpath
+  package.loadlib = function(_, symbol)
+    if symbol ~= "luaz3_find_lua" then return nil end
+    return function(argument)
+      if found then return argument end
+    end
+  end
+  package.preload.z3_native = function() return native_stub end
+  package.loaded.z3_native = nil
+  local ok, result = pcall(dofile, "rock/z3.lua")
+  restore()
+  return ok, result
+end
+
+tests["loads z3_native once that has found Lua"] = function()
+  local ok, result = load_with_find_lua(true)
+  assert(ok, result)
+  assert(result == native_stub, "z3.lua must return z3_native's module")
+end
+
+tests["when z3_native finds no Lua, says what is needed"] = function()
+  local ok, message = load_with_find_lua(false)
+  assert(not ok, "expected an error")
+  assert(message:find("^z3 needs a program that uses lua5%d%.dll"), message)
 end
 
 local names = {}
