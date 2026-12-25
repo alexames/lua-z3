@@ -1,0 +1,12 @@
+include(CMakeFindDependencyMacro)
+
+# The vcpkg port of Lua that the library was built for.
+set(lua-z3_LUA_PORT "@LUA_PORT@")
+if(lua-z3_LUA_PORT STREQUAL "luajit")
+  include("${CMAKE_CURRENT_LIST_DIR}/lua-z3-luajit.cmake")
+else()
+  find_dependency(${lua-z3_LUA_PORT} CONFIG)
+endif()
+find_dependency(Z3 CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/lua-z3-targets.cmake")

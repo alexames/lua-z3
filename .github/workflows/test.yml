@@ -1,0 +1,29 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  # Installs the rock on a stock Lua, as a user would.
+  rock:
+    name: rock (${{ matrix.lua }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lua: [ 5.1.5, 5.2.4, 5.3.6, 5.4.8, 5.5.0, luajit ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Z3
+        run: |
+          sudo apt-get update --quiet
+          sudo apt-get install --quiet --yes libz3-dev
+
+      - name: Install the rock and run the tests
+        run: bash tests/packages/test_rock.sh "${{ matrix.lua }}"

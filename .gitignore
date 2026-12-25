@@ -10,7 +10,7 @@ cmake_install.cmake
 Makefile
 *.cmake
 !cmake/**/*.cmake
-!ports/**/*.cmake
+!packaging/*.cmake
 
 # vcpkg
 vcpkg_installed/
@@ -41,3 +41,8 @@ Thumbs.db
 /lua.bat
 /lua_modules
 /.luarocks
+
+# Published in alexames/luarocks-repository
+/rocks/
+/dist/
+/build.rock/

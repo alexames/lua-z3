@@ -133,12 +133,18 @@ static bool usesAnotherLua(lua_State* L) {
 }
 #endif
 
+// LUA_Z3_STATIC: linked into the program, which has nothing to export.
+#if defined(_WIN32) && !defined(LUA_Z3_STATIC)
+#define LUA_Z3_EXPORT __declspec(dllexport)
+#elif defined(__GNUC__)
+#define LUA_Z3_EXPORT __attribute__((visibility("default")))
+#else
+#define LUA_Z3_EXPORT
+#endif
+
 extern "C" {
 
-#ifdef _WIN32
-__declspec(dllexport)
-#endif
-int luaopen_z3_native(lua_State* L) {
+LUA_Z3_EXPORT int luaopen_z3_native(lua_State* L) {
 #if LUA_VERSION_NUM == 501
   if (usesAnotherLua(L)) {
     return luaL_error(L, "z3_native uses another copy of Lua than this program:"
@@ -175,6 +181,10 @@ int luaopen_z3_native(lua_State* L) {
 #endif
 
   return 1;
+}
+
+LUA_Z3_EXPORT int luaopen_z3(lua_State* L) {
+  return luaopen_z3_native(L);
 }
 
 }  // extern "C"
