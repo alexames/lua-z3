@@ -463,4 +463,6 @@ describe('z3 expression simplification', function()
 end)
 
 -- Run all tests
-unit.run_unit_tests()
+if unit.run_unit_tests() > 0 then
+  os.exit(1)
+end
