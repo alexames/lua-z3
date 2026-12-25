@@ -1,5 +1,7 @@
 #include "z3/LuaModel.hpp"
 
+#include "z3/Binding.hpp"
+
 static z3::model* checkModel(lua_State* L, int index) {
   return luaW_check<z3::model>(L, index);
 }
@@ -7,15 +9,9 @@ static z3::model* checkModel(lua_State* L, int index) {
 // Evaluate an expression in this model
 static int Model_eval(lua_State* L) {
   auto* model = checkModel(L, 1);
-  auto* expr = luaW_check<z3::expr>(L, 2);
+  auto* expr = luaz3::checkExpr(L, 2, model->ctx());
   bool model_completion = lua_toboolean(L, 3);
-  try {
-    auto* result = new z3::expr(model->eval(*expr, model_completion));
-    luaW_push<z3::expr>(L, result);
-    return 1;
-  } catch (const z3::exception& e) {
-    return luaL_error(L, "z3 error: %s", e.msg());
-  }
+  return luaz3::push<z3::expr>(L, model->eval(*expr, model_completion));
 }
 
 // Get the number of constants in the model
@@ -32,20 +28,28 @@ static int Model_num_funcs(lua_State* L) {
   return 1;
 }
 
+// Get the number of uninterpreted sorts that the model gives a meaning to
+static int Model_num_sorts(lua_State* L) {
+  auto* model = checkModel(L, 1);
+  unsigned count = Z3_model_get_num_sorts(model->ctx(), *model);
+  model->check_error();
+  lua_pushinteger(L, count);
+  return 1;
+}
+
 // Get a constant declaration by index
 static int Model_get_const_decl(lua_State* L) {
   auto* model = checkModel(L, 1);
-  unsigned index = static_cast<unsigned>(luaL_checkinteger(L, 2) - 1);  // Lua is 1-indexed
-  if (index >= model->num_consts()) {
+  unsigned index = luaz3::checkUnsigned(L, 2);  // Lua is 1-indexed
+  if (index < 1 || index > model->num_consts()) {
     return luaL_error(L, "index out of range");
   }
-  z3::func_decl decl = model->get_const_decl(index);
+  z3::func_decl decl = model->get_const_decl(index - 1);
   // Return the name and value as a table
   lua_newtable(L);
   lua_pushstring(L, decl.name().str().c_str());
   lua_setfield(L, -2, "name");
-  auto* value = new z3::expr(model->get_const_interp(decl));
-  luaW_push<z3::expr>(L, value);
+  luaz3::push<z3::expr>(L, model->get_const_interp(decl));
   lua_setfield(L, -2, "value");
   return 1;
 }
@@ -59,8 +63,7 @@ static int Model_consts_iterator(lua_State* L) {
   }
   z3::func_decl decl = model->get_const_decl(index);
   lua_pushstring(L, decl.name().str().c_str());
-  auto* value = new z3::expr(model->get_const_interp(decl));
-  luaW_push<z3::expr>(L, value);
+  luaz3::push<z3::expr>(L, model->get_const_interp(decl));
   // Update index
   lua_pushinteger(L, index + 1);
   lua_replace(L, lua_upvalueindex(2));
@@ -71,38 +74,39 @@ static int Model_consts(lua_State* L) {
   luaW_check<z3::model>(L, 1);
   lua_pushvalue(L, 1);  // model
   lua_pushinteger(L, 0);  // index
-  lua_pushcclosure(L, Model_consts_iterator, 2);
+  lua_pushcclosure(L, luaz3::guarded<Model_consts_iterator>, 2);
   return 1;
+}
+
+// Whether a Lua number can hold an integer. Before Lua 5.3, every number is a
+// double.
+static bool fitsLuaNumber(int64_t value) {
+#if LUA_VERSION_NUM >= 503
+  return value >= LUA_MININTEGER && value <= LUA_MAXINTEGER;
+#else
+  constexpr int64_t kLimit = int64_t{1} << 53;
+  return value >= -kLimit && value <= kLimit;
+#endif
 }
 
 // Get the value of a constant as a Lua value (when possible)
 static int Model_get_value(lua_State* L) {
   auto* model = checkModel(L, 1);
-  auto* expr = luaW_check<z3::expr>(L, 2);
-  try {
-    z3::expr result = model->eval(*expr, true);
-    if (result.is_bool()) {
-      if (result.is_true()) {
-        lua_pushboolean(L, 1);
-      } else if (result.is_false()) {
-        lua_pushboolean(L, 0);
-      } else {
-        lua_pushnil(L);
-      }
-    } else if (result.is_int() || result.is_numeral()) {
-      int64_t val;
-      if (result.is_numeral_i64(val)) {
-        lua_pushinteger(L, static_cast<lua_Integer>(val));
-      } else {
-        lua_pushstring(L, result.to_string().c_str());
-      }
-    } else {
-      lua_pushstring(L, result.to_string().c_str());
-    }
-    return 1;
-  } catch (const z3::exception& e) {
-    return luaL_error(L, "z3 error: %s", e.msg());
+  auto* expr = luaz3::checkExpr(L, 2, model->ctx());
+  z3::expr result = model->eval(*expr, true);
+  int64_t value;
+  if (result.is_true()) {
+    lua_pushboolean(L, 1);
+  } else if (result.is_false()) {
+    lua_pushboolean(L, 0);
+  } else if (result.is_bool()) {
+    lua_pushnil(L);
+  } else if (result.is_numeral_i64(value) && fitsLuaNumber(value)) {
+    lua_pushinteger(L, static_cast<lua_Integer>(value));
+  } else {
+    lua_pushstring(L, result.to_string().c_str());
   }
+  return 1;
 }
 
 static int Model_tostring(lua_State* L) {
@@ -111,33 +115,30 @@ static int Model_tostring(lua_State* L) {
   return 1;
 }
 
-static void Model_deallocator(lua_State* L, z3::model* model) {
-  delete model;
-}
-
 static luaL_Reg modelTable[] = {
     {NULL, NULL}
 };
 
 static luaL_Reg modelMetatable[] = {
-    {"eval", Model_eval},
-    {"get_value", Model_get_value},
-    {"num_consts", Model_num_consts},
-    {"num_funcs", Model_num_funcs},
-    {"get_const_decl", Model_get_const_decl},
-    {"consts", Model_consts},
-    {"__tostring", Model_tostring},
+    {"eval", luaz3::guarded<Model_eval>},
+    {"get_value", luaz3::guarded<Model_get_value>},
+    {"num_consts", luaz3::guarded<Model_num_consts>},
+    {"num_funcs", luaz3::guarded<Model_num_funcs>},
+    {"num_sorts", luaz3::guarded<Model_num_sorts>},
+    {"get_const_decl", luaz3::guarded<Model_get_const_decl>},
+    {"consts", luaz3::guarded<Model_consts>},
+    {"__tostring", luaz3::guarded<Model_tostring>},
     {NULL, NULL}
 };
 
 int luaopen_z3_model(lua_State* L) {
-  LUAZ3_REGISTER_TYPE<z3::model>(
+  luaW_setfuncs<z3::model>(
       L,
       "z3.model",
       modelTable,
       modelMetatable,
       nullptr,
-      Model_deallocator
+      luaz3::deallocate<z3::model>
   );
   return 1;
 }

@@ -17,7 +17,7 @@ set "SOURCE_DIR=%~dp0"
 set "DIST_DIR=%SOURCE_DIR%dist"
 set "ROCKS_DIR=%SOURCE_DIR%rocks"
 set "ROCK_TEMPLATE_DIR=%SOURCE_DIR%rock"
-set "ROCK_VERSION=0.1.0"
+set "ROCK_VERSION=0.1.1"
 set "ARCH=win32-x86_64"
 
 REM If specific versions are given as arguments, use those. Otherwise pack all.
@@ -56,12 +56,8 @@ for %%V in (%VERSIONS%) do (
     set "STAGING=%ROCKS_DIR%\staging\!ROCK_NAME!"
 
     REM Check that dist files exist
-    if not exist "%DIST_DIR%\lua%%V\z3.dll" (
-        echo ERROR: dist\lua%%V\z3.dll not found. Run build_all.bat first.
-        exit /b 1
-    )
-    if not exist "%DIST_DIR%\lua%%V\libz3.dll" (
-        echo ERROR: dist\lua%%V\libz3.dll not found. Run build_all.bat first.
+    if not exist "%DIST_DIR%\lua%%V\z3_native.dll" (
+        echo ERROR: dist\lua%%V\z3_native.dll not found. Run build_all.bat first.
         exit /b 1
     )
 
@@ -71,8 +67,7 @@ for %%V in (%VERSIONS%) do (
     mkdir "!STAGING!\lua"
 
     REM Copy module files
-    copy /Y "%DIST_DIR%\lua%%V\z3.dll" "!STAGING!\lib\z3_native.dll" >nul
-    copy /Y "%DIST_DIR%\lua%%V\libz3.dll" "!STAGING!\lib\libz3.dll" >nul
+    copy /Y "%DIST_DIR%\lua%%V\z3_native.dll" "!STAGING!\lib\z3_native.dll" >nul
     copy /Y "%ROCK_TEMPLATE_DIR%\z3.lua" "!STAGING!\lua\z3.lua" >nul
 
     REM Generate rockspec
@@ -108,15 +103,13 @@ for %%V in (%VERSIONS%) do (
 
     REM Generate rock_manifest with MD5 hashes
     for /f "delims=" %%H in ('powershell -NoProfile -Command "(Get-FileHash -Algorithm MD5 '!STAGING!\lib\z3_native.dll').Hash.ToLower()"') do set "HASH_NATIVE=%%H"
-    for /f "delims=" %%H in ('powershell -NoProfile -Command "(Get-FileHash -Algorithm MD5 '!STAGING!\lib\libz3.dll').Hash.ToLower()"') do set "HASH_LIBZ3=%%H"
     for /f "delims=" %%H in ('powershell -NoProfile -Command "(Get-FileHash -Algorithm MD5 '!STAGING!\lua\z3.lua').Hash.ToLower()"') do set "HASH_LUA=%%H"
     for /f "delims=" %%H in ('powershell -NoProfile -Command "(Get-FileHash -Algorithm MD5 '!STAGING!\!ROCK_NAME!.rockspec').Hash.ToLower()"') do set "HASH_SPEC=%%H"
 
     (
         echo rock_manifest = {
         echo    lib = {
-        echo       ["z3_native.dll"] = "!HASH_NATIVE!",
-        echo       ["libz3.dll"] = "!HASH_LIBZ3!"
+        echo       ["z3_native.dll"] = "!HASH_NATIVE!"
         echo    },
         echo    lua = {
         echo       ["z3.lua"] = "!HASH_LUA!"

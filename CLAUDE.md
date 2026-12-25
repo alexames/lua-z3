@@ -4,7 +4,7 @@ This file contains instructions for Claude Code when working on the lua-z3 proje
 
 ## Project Overview
 
-lua-z3 is a Lua 5.4 binding for the Z3 theorem prover, written in C++23 using the LuaWrapper library for object bindings.
+lua-z3 is a binding of the Z3 theorem prover for Lua 5.1 to 5.5 and LuaJIT, written in C++23 using the LuaWrapper library for object bindings.
 
 ### Key Architecture Concepts
 
@@ -24,7 +24,8 @@ lua-z3 is a Lua 5.4 binding for the Z3 theorem prover, written in C++23 using th
 | `Source/z3/LuaExpr.cpp` | z3::expr bindings (expressions and formulas) |
 | `Source/z3/LuaSort.cpp` | z3::sort bindings (types) |
 | `Source/z3/LuaModel.cpp` | z3::model bindings (solutions) |
-| `cmake/` | CMake helper modules |
+| `Source/z3/Binding.cpp` | Shared helpers: ownership, errors and argument checks |
+| `cmake/` | CMake helper modules, and the vcpkg triplet |
 
 ### CMake Build System
 
@@ -100,8 +101,7 @@ Tests should accompany changes whenever possible:
 ### Running Tests
 
 ```bash
-cd Build
-ctest --output-on-failure
+lua run_tests.lua    # for each version of Lua; see README.md
 ```
 
 ---
@@ -116,7 +116,7 @@ cmake -B Build
 cmake --build Build --config Release
 
 # Run tests
-cd Build && ctest --output-on-failure
+lua run_tests.lua
 ```
 
 ---
@@ -136,31 +136,30 @@ Follow the existing pattern for new Z3 types:
 ### LuaWrapper Usage Pattern
 
 ```cpp
-// Check and extract C++ object from Lua stack
 static z3::mytype* checkMyType(lua_State* L, int index) {
   return luaW_check<z3::mytype>(L, index);
 }
 
-// Method implementation
+// Method implementation: check every argument, then create C++ objects
 static int MyType_method(lua_State* L) {
   auto* obj = checkMyType(L, 1);
-  // ... use obj ...
-  return 0;
+  auto* expr = luaz3::checkExpr(L, 2, obj->ctx());
+  return luaz3::push<z3::expr>(L, obj->method(*expr));
 }
 
-// Method table
+// Method table: every function is guarded
 static luaL_Reg myTypeMetatable[] = {
-    {"method", MyType_method},
-    {"__tostring", MyType_tostring},
+    {"method", luaz3::guarded<MyType_method>},
+    {"__tostring", luaz3::guarded<MyType_tostring>},
     {NULL, NULL}
 };
 
-// Registration function
+// Registration function: defines no global
 int luaopen_z3_mytype(lua_State* L) {
-  luaW_register<z3::mytype>(
+  luaW_setfuncs<z3::mytype>(
       L, "z3.mytype",
       myTypeTable, myTypeMetatable,
-      MyType_allocator, MyType_deallocator
+      nullptr, luaz3::deallocate<z3::mytype>
   );
   return 1;
 }
@@ -168,21 +167,23 @@ int luaopen_z3_mytype(lua_State* L) {
 
 ### Memory Management
 
-- Objects created with `new` in allocators are deleted by deallocators
-- Objects returned to Lua (via `luaW_push`) are owned by Lua and GC'd automatically
-- Always use `new` when pushing z3 objects to Lua stack
+- `luaz3::push` copies a Z3 object to the heap, and Lua owns the copy
+- Each object keeps its context alive (`luaz3::retain`), since Lua may collect
+  the context first
+- A Lua error may skip destructors, so raise none while a C++ object is alive
 
 ### Error Handling
 
-Wrap z3 operations that might throw in try-catch:
+`luaz3::guarded` turns a C++ exception into a Lua error. An exception that
+leaves the module ends the process. Never use `catch (...)`: it would catch
+LuaJIT's own errors.
 
-```cpp
-try {
-  // z3 operation
-} catch (const z3::exception& e) {
-  return luaL_error(L, "z3 error: %s", e.msg());
-}
-```
+### Lua Versions
+
+- Before Lua 5.3 every number is a double, and `luaL_checkinteger` drops a
+  fraction. Use `luaz3::checkInteger` and `luaz3::checkUnsigned`.
+- The module and the program must share one Lua DLL; see
+  `cmake/triplets/x64-windows-lua-module.cmake`.
 
 ---
 
@@ -201,15 +202,15 @@ Before pushing a branch:
 
 ## vcpkg Registry
 
-This library is published to `https://github.com/alexames/vcpkg-registry`. To update the port:
+This library is published to `https://github.com/alexames/vcpkg-registry`. To update the port,
+with a GitHub token in the environment variable `GITHUB_TOKEN`:
 
 ```bash
 python vcpkger.py update lua-z3 \
   --github-repo 'alexames/lua-z3' \
   --commit-hash <commit> \
   --version '<version>' \
-  --port-version 0 \
-  --github-token <token>
+  --port-version 0
 ```
 
 ---

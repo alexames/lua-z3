@@ -1,4 +1,6 @@
 #include "z3/LuaSolver.hpp"
+
+#include "z3/Binding.hpp"
 #include <sstream>
 
 static z3::solver* checkSolver(lua_State* L, int index) {
@@ -8,7 +10,7 @@ static z3::solver* checkSolver(lua_State* L, int index) {
 // Add an assertion to the solver
 static int Solver_add(lua_State* L) {
   auto* solver = checkSolver(L, 1);
-  auto* expr = luaW_check<z3::expr>(L, 2);
+  auto* expr = luaz3::checkExpr(L, 2, solver->ctx());
   solver->add(*expr);
   return 0;
 }
@@ -34,13 +36,7 @@ static int Solver_check(lua_State* L) {
 // Get the model (only valid after check() returns sat)
 static int Solver_get_model(lua_State* L) {
   auto* solver = checkSolver(L, 1);
-  try {
-    auto* model = new z3::model(solver->get_model());
-    luaW_push<z3::model>(L, model);
-    return 1;
-  } catch (const z3::exception& e) {
-    return luaL_error(L, "z3 error: %s", e.msg());
-  }
+  return luaz3::push<z3::model>(L, solver->get_model());
 }
 
 // Reset the solver
@@ -60,7 +56,7 @@ static int Solver_push(lua_State* L) {
 // Pop a context
 static int Solver_pop(lua_State* L) {
   auto* solver = checkSolver(L, 1);
-  unsigned n = static_cast<unsigned>(luaL_optinteger(L, 2, 1));
+  unsigned n = lua_isnoneornil(L, 2) ? 1 : luaz3::checkUnsigned(L, 2);
   solver->pop(n);
   return 0;
 }
@@ -71,8 +67,7 @@ static int Solver_assertions(lua_State* L) {
   z3::expr_vector assertions = solver->assertions();
   lua_newtable(L);
   for (unsigned i = 0; i < assertions.size(); ++i) {
-    auto* expr = new z3::expr(assertions[i]);
-    luaW_push<z3::expr>(L, expr);
+    luaz3::push<z3::expr>(L, assertions[i]);
     lua_rawseti(L, -2, i + 1);
   }
   return 1;
@@ -108,43 +103,33 @@ static int Solver_tostring(lua_State* L) {
   return 1;
 }
 
-// Allocator - requires a context
-static z3::solver* Solver_allocator(lua_State* L) {
-  auto* ctx = luaW_check<z3::context>(L, 1);
-  return new z3::solver(*ctx);
-}
-
-static void Solver_deallocator(lua_State* L, z3::solver* solver) {
-  delete solver;
-}
-
 static luaL_Reg solverTable[] = {
     {NULL, NULL}
 };
 
 static luaL_Reg solverMetatable[] = {
-    {"add", Solver_add},
-    {"check", Solver_check},
-    {"get_model", Solver_get_model},
-    {"reset", Solver_reset},
-    {"push", Solver_push},
-    {"pop", Solver_pop},
-    {"assertions", Solver_assertions},
-    {"reason_unknown", Solver_reason_unknown},
-    {"statistics", Solver_statistics},
-    {"to_smt2", Solver_to_smt2},
-    {"__tostring", Solver_tostring},
+    {"add", luaz3::guarded<Solver_add>},
+    {"check", luaz3::guarded<Solver_check>},
+    {"get_model", luaz3::guarded<Solver_get_model>},
+    {"reset", luaz3::guarded<Solver_reset>},
+    {"push", luaz3::guarded<Solver_push>},
+    {"pop", luaz3::guarded<Solver_pop>},
+    {"assertions", luaz3::guarded<Solver_assertions>},
+    {"reason_unknown", luaz3::guarded<Solver_reason_unknown>},
+    {"statistics", luaz3::guarded<Solver_statistics>},
+    {"to_smt2", luaz3::guarded<Solver_to_smt2>},
+    {"__tostring", luaz3::guarded<Solver_tostring>},
     {NULL, NULL}
 };
 
 int luaopen_z3_solver(lua_State* L) {
-  LUAZ3_REGISTER_TYPE<z3::solver>(
+  luaW_setfuncs<z3::solver>(
       L,
       "z3.solver",
       solverTable,
       solverMetatable,
-      Solver_allocator,
-      Solver_deallocator
+      nullptr,
+      luaz3::deallocate<z3::solver>
   );
   return 1;
 }

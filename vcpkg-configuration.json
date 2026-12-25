@@ -2,7 +2,7 @@
   "registries": [
     {
       "kind": "git",
-      "baseline": "7073c87f86e93d8dc66ef111e0a8c496bc7c5064",
+      "baseline": "071a046597a82d3bc1f597477bacd0b97fff7c9c",
       "repository": "https://github.com/alexames/vcpkg-registry",
       "packages": [
         "lua51",
