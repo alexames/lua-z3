@@ -198,6 +198,37 @@ describe('z3 memory', function()
   end)
 end)
 
+describe('the solver', function()
+  -- Z3 4.15.4 corrupts the heap here, in about one run of four on Windows:
+  -- https://github.com/alexames/lua-z3/issues/9
+  it('should not corrupt memory in integer problems', function()
+    for _ = 1, 20 do
+      local ctx = z3.Context()
+      local solver = z3.Solver(ctx)
+      local d, sum = {}, ctx:int_val(0)
+      for i = 1, 12 do
+        d[i] = ctx:int_const('d' .. i)
+        solver:add(d[i]:gt(0))
+      end
+      for i = 1, 12 do
+        solver:add(z3.Or(d[i]:eq(333), d[i]:eq(667), d[i]:eq(1000)))
+        sum = sum + d[i]
+      end
+      solver:add(sum:eq(6000))
+      for i = 1, 12 do
+        local m = ctx:int_const('m' .. i)
+        local multiple = z3.And(d[i]:eq(125 * m), m:ge(1))
+        solver:push()
+        solver:add(multiple)
+        local result = solver:check()
+        solver:pop()
+        expect(result ~= 'unknown').to.be_truthy()
+        if result == 'sat' then solver:add(multiple) end
+      end
+    end
+  end)
+end)
+
 describe('the z3 module', function()
   it('should define no globals', function()
     for _, name in ipairs{'context', 'solver', 'expr', 'sort', 'model'} do

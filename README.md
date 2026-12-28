@@ -15,7 +15,8 @@ luarocks install --server=https://alexames.github.io/luarocks-repository lua-z3
 
 On 64-bit Windows this installs a module with Z3 in it. Elsewhere it builds the
 module, which needs CMake, a C++20 compiler, and Z3 with its headers, such as
-Debian's `libz3-dev`.
+Debian's `libz3-dev`. Avoid Z3 4.14.0 to 4.15.4, which can corrupt memory while
+solving integer problems.
 
 On Windows, the module uses the Lua DLL of the program that loads it, such as
 `lua54.dll`. A program with Lua built in has none. The rock has a DLL that works
