@@ -60,7 +60,7 @@ else()
   set(lua_package "${LUA_PORT} CONFIG")
 endif()
 
-find_package(Targets 0.16.0 CONFIG REQUIRED)
+find_package(Targets 0.16.1 CONFIG REQUIRED)
 targets_configure(
   CXX_STANDARD 23
   DEPENDENCIES ${lua_package} luawrapper "Z3 CONFIG"
@@ -69,12 +69,13 @@ targets_import_all()
 
 option(LUA_Z3_ENABLE_INSTALL "Enable installation rules" ON)
 if(LUA_Z3_ENABLE_INSTALL)
+  include(GNUInstallDirs)
   targets_package(
     NAME lua-z3
     # Lua looks for modules beside its program on Windows.
     BINARIES
       WINDOWS lua_z3
-      DEFAULT INTO lib/lua/${LUA_ABI_VERSION} lua_z3
+      DEFAULT INTO ${CMAKE_INSTALL_LIBDIR}/lua/${LUA_ABI_VERSION} lua_z3
     LICENSE LICENSE
   )
 endif()

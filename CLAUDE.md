@@ -48,7 +48,8 @@ cpp_library(
 )
 ```
 
-`packaging/` does without it, so that LuaRocks and vcpkg need nothing but CMake.
+The binary rocks for Windows come from this build, too (`build_all.bat`, `pack_rocks.py`). `packaging/`
+does without Targets, so that LuaRocks and vcpkg need nothing but CMake to build the module.
 
 ---
 

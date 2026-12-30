@@ -11,6 +11,7 @@ REM
 REM Prerequisites:
 REM   - CMake 3.21+
 REM   - Visual Studio 2022
+REM   - Python 3.8+
 REM   - vcpkg (bootstrapped automatically by CMake)
 
 set "SOURCE_DIR=%~dp0"
