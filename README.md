@@ -80,7 +80,7 @@ lua_pop(L, 2);
 ### Building for development
 
 This gets Z3 and Lua by itself, on Windows. It needs Visual Studio 2022, and
-Python 3 for the input checks of Targets.
+Python 3.8 or newer for the build rules of Targets.
 
 ```bash
 git clone https://github.com/alexames/lua-z3.git

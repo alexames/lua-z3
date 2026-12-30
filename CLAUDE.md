@@ -33,11 +33,22 @@ lua-z3 is a binding of the Z3 theorem prover for Lua 5.1 to 5.5 and LuaJIT, writ
 
 ### CMake Build System
 
-The build uses helper functions from the `Targets` vcpkg package:
+The development build uses [Targets](https://github.com/alexames/targets), whose rules describe a target
+in one call:
 
 ```cmake
-cpp_library(TARGET z3 TYPE SHARED SOURCES "*.cpp" DEPENDENCIES ...)
+cpp_library(
+  TARGET lua_z3
+  SHARED
+  SOURCES
+    PUBLIC z3/Binding.hpp  # below Include
+    PRIVATE Binding.cpp
+  DEPENDENCIES
+    PUBLIC luawrapper::luawrapper z3::libz3
+)
 ```
+
+`packaging/` does without it, so that LuaRocks and vcpkg need nothing but CMake.
 
 ---
 

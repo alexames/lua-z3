@@ -36,10 +36,6 @@ project(lua-z3
   LANGUAGES CXX
 )
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
-
 # A Lua error leaves C++ functions through the C functions of Lua. By default
 # (/EHsc) MSVC takes it that C functions never do so, and may then destroy
 # objects that have not been created.
@@ -50,11 +46,6 @@ endif()
 # A binary rock must not need the Visual C++ runtime to be installed.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
-# Find and include Targets library (provides cpp_library, cpp_binary, etc.)
-find_package(Targets 0.15.0 CONFIG REQUIRED)
-include(Targets)
-
-# Find dependencies
 if(LUA_VERSION STREQUAL "luajit")
   # The luajit port has no CMake package.
   find_path(LUAJIT_INCLUDE_DIR luajit.h PATH_SUFFIXES luajit REQUIRED)
@@ -64,23 +55,26 @@ if(LUA_VERSION STREQUAL "luajit")
     IMPORTED_LOCATION "${LUAJIT_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${LUAJIT_INCLUDE_DIR}"
   )
+  set(lua_package "")
 else()
-  find_package(${LUA_PORT} CONFIG REQUIRED)
+  set(lua_package "${LUA_PORT} CONFIG")
 endif()
-find_package(luawrapper REQUIRED)
-find_package(Z3 CONFIG REQUIRED)
 
-# Import all source directories
-import_all("${CMAKE_CURRENT_LIST_DIR}/Source")
+find_package(Targets 0.16.0 CONFIG REQUIRED)
+targets_configure(
+  CXX_STANDARD 23
+  DEPENDENCIES ${lua_package} luawrapper "Z3 CONFIG"
+)
+targets_import_all()
 
-# Installation
 option(LUA_Z3_ENABLE_INSTALL "Enable installation rules" ON)
 if(LUA_Z3_ENABLE_INSTALL)
-  include(GNUInstallDirs)
-
-  # Install the Lua module
-  install(TARGETS lua_z3
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/lua/${LUA_ABI_VERSION}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+  targets_package(
+    NAME lua-z3
+    # Lua looks for modules beside its program on Windows.
+    BINARIES
+      WINDOWS lua_z3
+      DEFAULT INTO lib/lua/${LUA_ABI_VERSION} lua_z3
+    LICENSE LICENSE
   )
 endif()
