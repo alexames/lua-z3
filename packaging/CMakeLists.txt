@@ -6,7 +6,7 @@
 # with Lua in it links, for vcpkg.
 
 cmake_minimum_required(VERSION 3.21)
-project(lua-z3 VERSION 0.1.4 LANGUAGES CXX)
+project(lua-z3 VERSION 0.2.0 LANGUAGES CXX)
 
 option(LUA_Z3_ROCK "Build the module that Lua loads" OFF)
 
